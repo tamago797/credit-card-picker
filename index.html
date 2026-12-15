@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刷哪張？・信用卡優惠小幫手</title>
+<meta name="description" content="列出你手上的信用卡與常購平台，一眼看出每個平台刷哪張最划算。">
+<style>
+  :root{
+    --bg:#FFF8F3; --panel:#FFFFFF; --ink:#4A3536; --muted:#8A7370;
+    --coral:#EF5B4C; --coral2:#F57451; --pink:#FFE1DA;
+    --c1:#FFF1EC; --c2:#FFF6D6; --c3:#E3F4DC; --c4:#E8F7F4; --c5:#FFEEE0; --c6:#FDEEE3;
+    --radius:20px; --border:2px solid var(--ink); --shadow:0 4px 0 var(--ink);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:var(--bg);
+    background-image:radial-gradient(#F6DCD2 1.2px, transparent 1.3px);
+    background-size:22px 22px;
+    color:var(--ink); line-height:1.6; padding:14px 14px 48px;
+  }
+  .wrap{max-width:1180px; margin:0 auto;}
+  header{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:6px 2px 16px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .logo{width:52px;height:52px;border:var(--border);border-radius:16px;background:var(--coral);color:#fff;
+    display:grid;place-items:center;font-size:26px;font-weight:800;box-shadow:var(--shadow);}
+  h1{font-size:28px; font-weight:800; letter-spacing:.5px;}
+  .sub{color:var(--muted); font-size:14px;}
+  .head-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  button{font:inherit; cursor:pointer;}
+  .pill{border:var(--border); background:#fff; color:var(--ink); border-radius:999px;
+    padding:8px 18px; font-weight:700; font-size:14px; box-shadow:0 3px 0 var(--ink); transition:transform .08s, box-shadow .08s;}
+  .pill:active{transform:translateY(3px); box-shadow:0 0 0 var(--ink);}
+  .pill.primary{background:var(--coral); color:#fff;}
+  .pill.soft{background:var(--pink);}
+  .pill.small{padding:4px 12px; font-size:13px; box-shadow:0 2px 0 var(--ink);}
+  section.panel{background:var(--panel); border:var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:20px; margin-bottom:18px;}
+  .sec-head{display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;}
+  .badge{width:46px;height:46px;border:var(--border);border-radius:50%;background:#fff;
+    display:grid;place-items:center;font-size:20px;font-weight:800;flex:none;}
+  h2{font-size:24px; font-weight:800;}
+  .sec-desc{color:var(--muted); font-size:14px; margin-bottom:14px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px;}
+  .card{border:var(--border); border-radius:18px; padding:16px; position:relative; box-shadow:0 3px 0 var(--ink);}
+  .card:nth-child(6n+1){background:var(--c1)} .card:nth-child(6n+2){background:var(--c2)}
+  .card:nth-child(6n+3){background:var(--c3)} .card:nth-child(6n+4){background:var(--c4)}
+  .card:nth-child(6n+5){background:var(--c5)} .card:nth-child(6n+6){background:var(--c6)}
+  .code{position:absolute; top:-14px; left:14px; width:38px; height:38px; border:var(--border);
+    border-radius:50%; background:#fff; display:grid; place-items:center; font-weight:900; font-size:18px;}
+  .card h3{font-size:19px; font-weight:800; margin:10px 0 2px;}
+  .bank{color:var(--muted); font-size:13px; margin-bottom:8px;}
+  .rates{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;}
+  .tag{background:#fff; border:1.5px solid var(--ink); border-radius:999px; padding:2px 10px; font-size:12.5px; font-weight:700;}
+  .tag.hot{background:#FFE45C;}
+  .note{font-size:13px; color:var(--muted);}
+  .card-actions{display:flex; gap:6px; margin-top:12px;}
+  form.add{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;
+    background:var(--bg); border:2px dashed var(--ink); border-radius:18px; padding:16px; margin-top:16px;}
+  form.add .wide{grid-column:span 2;}
+  @media(max-width:560px){ form.add .wide{grid-column:span 1;} h1{font-size:23px;} }
+  label{font-size:13px; font-weight:700; display:block; margin-bottom:4px;}
+  input,select{width:100%; font:inherit; font-size:15px; padding:9px 12px; border:var(--border);
+    border-radius:12px; background:#fff; color:var(--ink);}
+  input:focus,select:focus{outline:3px solid var(--pink);}
+  .form-foot{grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .hint{font-size:12.5px; color:var(--muted);}
+  /* platforms */
+  .plat{display:flex; align-items:center; gap:14px; border:var(--border); border-radius:18px;
+    padding:14px 16px; box-shadow:0 3px 0 var(--ink);}
+  .plat:nth-child(6n+1){background:var(--c4)} .plat:nth-child(6n+2){background:var(--c1)}
+  .plat:nth-child(6n+3){background:var(--c2)} .plat:nth-child(6n+4){background:var(--c3)}
+  .plat:nth-child(6n+5){background:var(--c5)} .plat:nth-child(6n+6){background:var(--c6)}
+  .plat .name{font-size:20px; font-weight:800;}
+  .plat .cat{font-size:12.5px; color:var(--muted);}
+  .best{margin-left:auto; text-align:center; flex:none;}
+  .best .big{width:54px;height:54px;border:var(--border);border-radius:50%;background:var(--coral);
+    color:#fff;display:grid;place-items:center;font-weight:900;font-size:24px;margin:0 auto;box-shadow:0 3px 0 var(--ink);}
+  .best .rate{font-weight:800; font-size:14px; margin-top:2px;}
+  .best .why{font-size:11.5px; color:var(--muted); max-width:120px;}
+  .del{flex:none;}
+  /* ask */
+  .ask-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .ask-row .grow{flex:1 1 220px;}
+  .ask-row .amt{flex:0 1 150px;}
+  .ask-row .catsel{flex:0 1 170px;}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+  .chip{border:1.5px solid var(--ink); background:#fff; border-radius:999px; padding:3px 12px; font-size:13px; font-weight:700;}
+  #result{margin-top:16px;}
+  .winner{display:flex; gap:16px; align-items:center; background:var(--c2); border:var(--border);
+    border-radius:18px; padding:18px; box-shadow:var(--shadow); flex-wrap:wrap;}
+  .winner .big{width:72px;height:72px;border:var(--border);border-radius:50%;background:var(--coral);
+    color:#fff;display:grid;place-items:center;font-weight:900;font-size:34px;box-shadow:0 4px 0 var(--ink);flex:none;}
+  .winner .t{font-size:22px; font-weight:800;}
+  .rank{margin-top:12px; display:grid; gap:8px;}
+  .rank-row{display:flex; gap:10px; align-items:center; background:#fff; border:1.5px solid var(--ink);
+    border-radius:14px; padding:8px 14px; font-size:15px;}
+  .rank-row .rc{width:32px;height:32px;border:var(--border);border-radius:50%;display:grid;place-items:center;font-weight:900;flex:none;background:var(--bg);}
+  .rank-row .rr{margin-left:auto; font-weight:800;}
+  .empty{border:2px dashed var(--ink); border-radius:18px; padding:22px; text-align:center; color:var(--muted); background:var(--bg);}
+  footer{color:var(--muted); font-size:13px; text-align:center; padding:6px 12px;}
+  #toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(80px);
+    background:var(--ink); color:#fff; border-radius:999px; padding:10px 22px; font-weight:700;
+    font-size:14px; transition:transform .25s; z-index:50; max-width:92vw; text-align:center;}
+  #toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">卡</div>
+      <div>
+        <h1>刷哪張？</h1>
+        <div class="sub">信用卡優惠小幫手・每個平台刷哪張最划算，一眼看懂</div>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button class="pill soft" id="exportBtn" type="button">匯出備份</button>
+      <button class="pill soft" id="importBtn" type="button">匯入</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <button class="pill primary" id="updateBtn" type="button">🔄 更新優惠（連 Muse）</button>
+    </div>
+  </header>
+
+  <!-- 上半部：我的信用卡 -->
+  <section class="panel" id="cardsSection">
+    <div class="sec-head"><div class="badge">上</div><h2>我的信用卡</h2>
+      <span class="tag hot" id="cardCount"></span></div>
+    <p class="sec-desc">把你手上有的卡都加進來，系統自動編 A、B、C、D 代號。回饋率填 %（例如 5 代表 5%）。目前是範例卡，請改成你自己的卡。</p>
+    <div class="grid" id="cardGrid"></div>
+
+    <form class="add" id="cardForm">
+      <div class="wide"><label>卡片名稱 *</label><input id="fName" placeholder="例：玉山 U Bear 卡" required></div>
+      <div><label>銀行</label><input id="fBank" placeholder="例：玉山銀行"></div>
+      <div><label>一般回饋 %</label><input id="fBase" type="number" step="0.1" min="0" placeholder="1"></div>
+      <div><label>網購回饋 %</label><input id="fOnline" type="number" step="0.1" min="0" placeholder="3"></div>
+      <div><label>海外／跨境 %</label><input id="fOverseas" type="number" step="0.1" min="0" placeholder="2"></div>
+      <div><label>超商回饋 %</label><input id="fConv" type="number" step="0.1" min="0" placeholder="2"></div>
+      <div class="wide"><label>指定平台加碼（平台=回饋%，逗號分隔）</label>
+        <input id="fBonus" placeholder="例：momo=6, 淘寶=5, 7-ELEVEN=8"></div>
+      <div class="wide"><label>備註（上限、登錄、排除通路…）</label>
+        <input id="fNote" placeholder="例：網購加碼每月上限 300 點，需登錄"></div>
+      <div class="form-foot">
+        <button class="pill primary" type="submit" id="cardSubmit">＋ 新增信用卡</button>
+        <button class="pill" type="button" id="cardCancel" hidden>取消編輯</button>
+        <span class="hint">資料只存在你這台裝置的瀏覽器，不會上傳。</span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 下半部：常購平台 -->
+  <section class="panel" id="platsSection">
+    <div class="sec-head"><div class="badge">下</div><h2>常購平台・最划算的卡</h2></div>
+    <p class="sec-desc">每個平台旁邊的大圓圈，就是你手上最划算那張卡的代號。</p>
+    <div class="grid" id="platGrid"></div>
+
+    <form class="add" id="platForm">
+      <div class="wide"><label>平台名稱 *</label><input id="pName" placeholder="例：蝦皮、PChome、全聯、Costco" required></div>
+      <div><label>類別</label>
+        <select id="pCat">
+          <option value="online">網購</option>
+          <option value="overseas">海外／跨境網購</option>
+          <option value="convenience">超商</option>
+          <option value="daily">日常實體</option>
+          <option value="dining">餐飲外送</option>
+          <option value="transport">交通加油</option>
+          <option value="subscription">訂閱串流</option>
+        </select></div>
+      <div class="form-foot">
+        <button class="pill primary" type="submit">＋ 新增平台</button>
+        <span class="hint">新增後會自動算出最划算的卡。</span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 手動詢問 -->
+  <section class="panel" id="askSection">
+    <div class="sec-head"><div class="badge">問</div><h2>手動詢問</h2></div>
+    <p class="sec-desc">輸入任何商家或平台名稱，馬上告訴你 A、B、C、D 哪張最優惠。</p>
+    <div class="ask-row">
+      <div class="grow"><label>商家／平台</label>
+        <input id="qName" placeholder="例：pchome" autocomplete="off"></div>
+      <div class="amt"><label>金額（選填）</label>
+        <input id="qAmt" type="number" min="0" placeholder="1000"></div>
+      <div class="catsel"><label>類別</label>
+        <select id="qCat">
+          <option value="auto">自動判斷</option>
+          <option value="online">網購</option>
+          <option value="overseas">海外／跨境網購</option>
+          <option value="convenience">超商</option>
+          <option value="daily">日常實體</option>
+          <option value="dining">餐飲外送</option>
+          <option value="transport">交通加油</option>
+          <option value="subscription">訂閱串流</option>
+        </select></div>
+      <div style="align-self:flex-end"><button class="pill primary" id="askBtn" type="button">詢問</button></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="result"></div>
+  </section>
+
+  <footer>
+    回饋率依你輸入的資料計算，未含回饋上限、登錄活動與排除通路，刷卡前請以銀行最新公告為準。<br>
+    <span id="verInfo"></span>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "1.0.0";
+const LS_KEY = "creditCardPicker.v1";
+const CAT_LABEL = {online:"網購", overseas:"海外／跨境", convenience:"超商",
+  daily:"日常實體", dining:"餐飲外送", transport:"交通加油", subscription:"訂閱串流"};
+
+/* 已知商家 → 類別（自動判斷用） */
+const MERCHANTS = {
+  "pchome":{name:"PChome",cat:"online"}, "蝦皮":{name:"蝦皮購物",cat:"online"},
+  "shopee":{name:"蝦皮購物",cat:"online"}, "momo":{name:"momo購物",cat:"online"},
+  "博客來":{name:"博客來",cat:"online"}, "yahoo":{name:"Yahoo購物",cat:"online"},
+  "淘寶":{name:"淘寶",cat:"overseas"}, "taobao":{name:"淘寶",cat:"overseas"},
+  "天貓":{name:"天貓",cat:"overseas"}, "京東":{name:"京東",cat:"overseas"},
+  "amazon":{name:"Amazon",cat:"overseas"}, "亞馬遜":{name:"Amazon",cat:"overseas"},
+  "ebay":{name:"eBay",cat:"overseas"}, "rakuten":{name:"樂天市場",cat:"online"},
+  "樂天":{name:"樂天市場",cat:"online"}, "iherb":{name:"iHerb",cat:"overseas"},
+  "7-eleven":{name:"7-ELEVEN",cat:"convenience"}, "7eleven":{name:"7-ELEVEN",cat:"convenience"},
+  "711":{name:"7-ELEVEN",cat:"convenience"}, "小七":{name:"7-ELEVEN",cat:"convenience"},
+  "全家":{name:"全家便利商店",cat:"convenience"}, "familymart":{name:"全家便利商店",cat:"convenience"},
+  "萊爾富":{name:"萊爾富",cat:"convenience"}, "ok超商":{name:"OK超商",cat:"convenience"},
+  "全聯":{name:"全聯福利中心",cat:"daily"}, "家樂福":{name:"家樂福",cat:"daily"},
+  "costco":{name:"Costco好市多",cat:"daily"}, "好市多":{name:"Costco好市多",cat:"daily"},
+  "屈臣氏":{name:"屈臣氏",cat:"daily"}, "康是美":{name:"康是美",cat:"daily"},
+  "ubereats":{name:"Uber Eats",cat:"dining"}, "foodpanda":{name:"foodpanda",cat:"dining"},
+  "星巴克":{name:"星巴克",cat:"dining"}, "麥當勞":{name:"麥當勞",cat:"dining"},
+  "netflix":{name:"Netflix",cat:"subscription"}, "spotify":{name:"Spotify",cat:"subscription"},
+  "youtube":{name:"YouTube Premium",cat:"subscription"}, "apple":{name:"Apple",cat:"subscription"},
+  "steam":{name:"Steam",cat:"subscription"}, "google":{name:"Google Play",cat:"subscription"},
+  "高鐵":{name:"台灣高鐵",cat:"transport"}, "台鐵":{name:"台鐵",cat:"transport"},
+  "uber":{name:"Uber",cat:"transport"}, "加油":{name:"加油站",cat:"transport"},
+  "中油":{name:"中油加油站",cat:"transport"}
+};
+
+const seed = {
+  cards:[
+    {id:"c1",name:"範例・網購神卡",bank:"範例銀行（請改成你的卡）",base:1,online:5,overseas:2,convenience:2,
+     bonus:{"momo":6,"pchome":5},note:"範例資料，點「編輯」換成你真正的卡"},
+    {id:"c2",name:"範例・海外神卡",bank:"範例銀行",base:1.2,online:2,overseas:5,convenience:1,
+     bonus:{"amazon":6,"淘寶":5},note:"範例資料"},
+    {id:"c3",name:"範例・超商日常卡",bank:"範例銀行",base:2,online:2,overseas:1.5,convenience:8,
+     bonus:{"7-eleven":8},note:"範例資料"},
+    {id:"c4",name:"範例・無腦刷卡",bank:"範例銀行",base:3,online:3,overseas:3,convenience:3,
+     bonus:{},note:"範例資料，什麼都 3%"}
+  ],
+  platforms:[
+    {id:"p1",name:"淘寶",cat:"overseas"},
+    {id:"p2",name:"Amazon",cat:"overseas"},
+    {id:"p3",name:"momo",cat:"online"},
+    {id:"p4",name:"7-ELEVEN",cat:"convenience"}
+  ]
+};
+
+let state = load();
+let editingId = null;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.cards)) return s; }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(seed));
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function codeOf(i){ /* A..Z, AA.. */
+  let s=""; i+=1;
+  while(i>0){ const r=(i-1)%26; s=String.fromCharCode(65+r)+s; i=Math.floor((i-1)/26); }
+  return s;
+}
+function norm(s){ return String(s||"").toLowerCase().replace(/[\s\-_・.]/g,""); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(n){ return (Math.round(n*10)/10).toString(); }
+
+function rateFor(card, merchantName, cat){
+  const cands = [{rate:+card.base||0, why:"一般回饋"}];
+  if(cat==="online") cands.push({rate:+card.online||0, why:"網購回饋"});
+  if(cat==="overseas") cands.push({rate:+card.overseas||0, why:"海外／跨境回饋"});
+  if(cat==="convenience") cands.push({rate:+card.convenience||0, why:"超商回饋"});
+  const target = norm(merchantName);
+  for(const [k,v] of Object.entries(card.bonus||{})){
+    const nk = norm(k);
+    if(nk && (target.includes(nk) || nk.includes(target)))
+      cands.push({rate:+v||0, why:"指定平台加碼（"+k+"）"});
+  }
+  cands.sort((a,b)=>b.rate-a.rate);
+  return cands[0];
+}
+function ranking(merchantName, cat){
+  return state.cards.map((card,i)=>({card, code:codeOf(i), ...rateFor(card,merchantName,cat)}))
+    .sort((a,b)=>b.rate-a.rate);
+}
+
+/* ---------- render: cards ---------- */
+function renderCards(){
+  const grid = document.getElementById("cardGrid");
+  document.getElementById("cardCount").textContent = "共 "+state.cards.length+" 張";
+  if(!state.cards.length){
+    grid.innerHTML = '<div class="empty">還沒有信用卡，用下面的表單新增第一張吧。</div>'; return;
+  }
+  grid.innerHTML = state.cards.map((c,i)=>{
+    const bonusTags = Object.entries(c.bonus||{})
+      .map(([k,v])=>'<span class="tag hot">'+esc(k)+' '+fmt(v)+'%</span>').join("");
+    return '<div class="card"><div class="code">'+codeOf(i)+'</div>'
+      +'<h3>'+esc(c.name)+'</h3><div class="bank">'+esc(c.bank||"")+'</div>'
+      +'<div class="rates">'
+      +'<span class="tag">一般 '+fmt(c.base)+'%</span>'
+      +'<span class="tag">網購 '+fmt(c.online)+'%</span>'
+      +'<span class="tag">海外 '+fmt(c.overseas)+'%</span>'
+      +'<span class="tag">超商 '+fmt(c.convenience)+'%</span>'+bonusTags+'</div>'
+      +(c.note?'<div class="note">'+esc(c.note)+'</div>':"")
+      +'<div class="card-actions">'
+      +'<button class="pill small" data-edit="'+c.id+'">編輯</button>'
+      +'<button class="pill small" data-del-card="'+c.id+'">刪除</button></div></div>';
+  }).join("");
+}
+
+/* ---------- render: platforms ---------- */
+function renderPlats(){
+  const grid = document.getElementById("platGrid");
+  if(!state.platforms.length){
+    grid.innerHTML = '<div class="empty">還沒有平台，用下面的表單新增。</div>'; return;
+  }
+  grid.innerHTML = state.platforms.map(p=>{
+    const r = ranking(p.name, p.cat);
+    const best = r[0];
+    const bestHtml = best
+      ? '<div class="best"><div class="big">'+best.code+'</div>'
+        +'<div class="rate">'+fmt(best.rate)+'% 回饋</div>'
+        +'<div class="why">'+esc(best.card.name)+'・'+esc(best.why)+'</div></div>'
+      : '<div class="best"><div class="why">先新增信用卡</div></div>';
+    return '<div class="plat"><div><div class="name">'+esc(p.name)+'</div>'
+      +'<div class="cat">'+CAT_LABEL[p.cat]+'</div></div>'+bestHtml
+      +'<button class="pill small del" data-del-plat="'+p.id+'" title="刪除平台">✕</button></div>';
+  }).join("");
+}
+function renderAll(){ renderCards(); renderPlats(); }
+
+/* ---------- card form ---------- */
+function parseBonus(text){
+  const out={};
+  String(text||"").split(/[,，、]/).forEach(part=>{
+    const m = part.split(/[=＝:：]/);
+    if(m.length===2 && m[0].trim()){
+      const v = parseFloat(m[1]);
+      if(!isNaN(v)) out[m[0].trim()] = v;
+    }
+  });
+  return out;
+}
+function bonusText(bonus){
+  return Object.entries(bonus||{}).map(([k,v])=>k+"="+v).join(", ");
+}
+const $ = id => document.getElementById(id);
+$("cardForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const data = {
+    name:$("fName").value.trim(), bank:$("fBank").value.trim(),
+    base:parseFloat($("fBase").value)||0, online:parseFloat($("fOnline").value)||0,
+    overseas:parseFloat($("fOverseas").value)||0, convenience:parseFloat($("fConv").value)||0,
+    bonus:parseBonus($("fBonus").value), note:$("fNote").value.trim()
+  };
+  if(!data.name) return;
+  if(editingId){
+    const c = state.cards.find(x=>x.id===editingId);
+    if(c) Object.assign(c, data);
+    toast("已更新信用卡");
+  }else{
+    state.cards.push({id:"c"+Date.now(), ...data});
+    toast("已新增信用卡 "+codeOf(state.cards.length-1));
+  }
+  editingId=null; $("cardSubmit").textContent="＋ 新增信用卡"; $("cardCancel").hidden=true;
+  e.target.reset(); save(); renderAll();
+});
+$("cardCancel").addEventListener("click", ()=>{
+  editingId=null; $("cardForm").reset();
+  $("cardSubmit").textContent="＋ 新增信用卡"; $("cardCancel").hidden=true;
+});
+document.addEventListener("click", e=>{
+  const ed = e.target.closest("[data-edit]");
+  const dc = e.target.closest("[data-del-card]");
+  const dp = e.target.closest("[data-del-plat]");
+  if(ed){
+    const c = state.cards.find(x=>x.id===ed.dataset.edit); if(!c) return;
+    editingId=c.id;
+    $("fName").value=c.name; $("fBank").value=c.bank||"";
+    $("fBase").value=c.base; $("fOnline").value=c.online;
+    $("fOverseas").value=c.overseas; $("fConv").value=c.convenience;
+    $("fBonus").value=bonusText(c.bonus); $("fNote").value=c.note||"";
+    $("cardSubmit").textContent="儲存修改"; $("cardCancel").hidden=false;
+    $("cardForm").scrollIntoView({behavior:"smooth", block:"center"});
+  }
+  if(dc){
+    const c = state.cards.find(x=>x.id===dc.dataset.delCard);
+    if(c && confirm("刪除「"+c.name+"」？後面的代號會往前遞補。")){
+      state.cards = state.cards.filter(x=>x.id!==c.id); save(); renderAll(); toast("已刪除");
+    }
+  }
+  if(dp){
+    state.platforms = state.platforms.filter(x=>x.id!==dp.dataset.delPlat);
+    save(); renderPlats(); toast("已刪除平台");
+  }
+});
+
+/* ---------- platform form ---------- */
+$("platForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const name = $("pName").value.trim(); if(!name) return;
+  state.platforms.push({id:"p"+Date.now(), name, cat:$("pCat").value});
+  e.target.reset(); save(); renderPlats(); toast("已新增平台："+name);
+});
+
+/* ---------- ask ---------- */
+const CHIPS = ["pchome","蝦皮","淘寶","Amazon","momo","7-ELEVEN","全聯","Costco","Netflix","Uber Eats"];
+$("chips").innerHTML = CHIPS.map(c=>'<button class="chip" type="button" data-chip="'+c+'">'+c+'</button>').join("");
+$("chips").addEventListener("click", e=>{
+  const b = e.target.closest("[data-chip]"); if(!b) return;
+  $("qName").value = b.dataset.chip; ask();
+});
+function ask(){
+  const raw = $("qName").value.trim();
+  const box = $("result");
+  if(!raw){ box.innerHTML='<div class="empty">先輸入商家或平台名稱，例如 pchome。</div>'; return; }
+  if(!state.cards.length){ box.innerHTML='<div class="empty">你還沒有新增信用卡，先在上半部加一張。</div>'; return; }
+  const known = MERCHANTS[norm(raw)];
+  let cat = $("qCat").value;
+  let assumed = "";
+  if(cat==="auto"){
+    if(known) cat = known.cat;
+    else { cat = "online"; assumed = "（不在已知商家清單，先以「網購」估算，可改類別再問一次）"; }
+  }
+  const displayName = known ? known.name : raw;
+  const amt = parseFloat($("qAmt").value)||0;
+  const r = ranking(displayName, cat);
+  const win = r[0];
+  const winAmt = amt>0 ? "，刷 NT$"+amt.toLocaleString()+" 約回饋 NT$"+Math.round(amt*win.rate/100).toLocaleString() : "";
+  box.innerHTML =
+    '<div class="winner"><div class="big">'+win.code+'</div><div>'
+    +'<div class="t">在 '+esc(displayName)+' 刷 '+win.code+' 卡最划算！</div>'
+    +'<div>'+esc(win.card.name)+'・'+fmt(win.rate)+'% 回饋（'+esc(win.why)+'）'+winAmt+'</div>'
+    +'<div class="note">類別：'+CAT_LABEL[cat]+assumed
+    +(win.card.note?'・備註：'+esc(win.card.note):"")+'</div></div></div>'
+    +'<div class="rank">'+r.map(x=>
+      '<div class="rank-row"><div class="rc">'+x.code+'</div>'
+      +'<div>'+esc(x.card.name)+'<span class="note">（'+esc(x.why)+'）</span></div>'
+      +'<div class="rr">'+fmt(x.rate)+'%'
+      +(amt>0?'・約 NT$'+Math.round(amt*x.rate/100).toLocaleString():"")+'</div></div>'
+    ).join("")+'</div>';
+}
+$("askBtn").addEventListener("click", ask);
+$("qName").addEventListener("keydown", e=>{ if(e.key==="Enter") ask(); });
+
+/* ---------- update via Muse ---------- */
+$("updateBtn").addEventListener("click", async ()=>{
+  const cardLines = state.cards.map((c,i)=>
+    codeOf(i)+". "+c.name+"（"+(c.bank||"")+"）一般"+c.base+"% 網購"+c.online
+    +"% 海外"+c.overseas+"% 超商"+c.convenience+"%"
+    +(Object.keys(c.bonus||{}).length? " 指定加碼 "+bonusText(c.bonus):"")
+    +(c.note? " 備註："+c.note:"")).join("\n");
+  const platLines = state.platforms.map(p=>"- "+p.name+"（"+CAT_LABEL[p.cat]+"）").join("\n");
+  const prompt =
+"請幫我更新「刷哪張？信用卡優惠小幫手」網頁的優惠資料。\n\n"
++"我手上的信用卡：\n"+cardLines+"\n\n我常購的平台：\n"+platLines+"\n\n"
++"請查證每張卡目前最新的回饋率（一般／網購／海外跨境／超商／指定平台加碼，含上限與登錄條件），"
++"有變動就更新 GitHub repo credit-card-picker 的網頁並重新部署，"
++"完成後告訴我每個平台現在刷哪張最划算、和之前有什麼不同。查不到的請標「尚未確認」，不要用猜的。";
+  try{ await navigator.clipboard.writeText(prompt); }catch(e){}
+  toast("更新指令已複製，正在打開 Muse，貼上送出即可");
+  setTimeout(()=>window.open("https://muse.ai","_blank"), 600);
+});
+
+/* ---------- export / import ---------- */
+$("exportBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "credit-card-picker-backup.json"; a.click();
+  URL.revokeObjectURL(a.href); toast("備份已下載");
+});
+$("importBtn").addEventListener("click", ()=>$("importFile").click());
+$("importFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const s = JSON.parse(t);
+    if(s && Array.isArray(s.cards) && Array.isArray(s.platforms)){
+      state = s; save(); renderAll(); toast("匯入完成");
+    }else toast("檔案格式不對");
+  }).catch(()=>toast("匯入失敗，檔案讀不懂"));
+  e.target.value="";
+});
+
+/* ---------- toast / init ---------- */
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+$("verInfo").textContent = "版本 "+VERSION+"・資料存在本機瀏覽器（localStorage），換裝置請用匯出／匯入。";
+renderAll();
+$("qName").value = "pchome"; ask();
+</script>
+</body>
+</html>
