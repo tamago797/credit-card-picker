@@ -127,13 +127,15 @@
   <!-- 上半部：我的信用卡 -->
   <section class="panel" id="cardsSection">
     <div class="sec-head"><div class="badge">上</div><h2>我的信用卡</h2>
-      <span class="tag hot" id="cardCount"></span></div>
-    <p class="sec-desc">把你手上有的卡都加進來，系統自動編 A、B、C、D 代號。回饋率填 %（例如 5 代表 5%）。目前是範例卡，請改成你自己的卡。</p>
+      <span class="tag hot" id="cardCount"></span>
+      <button class="pill small" id="loadExampleBtn" type="button">載入範例卡</button>
+      <button class="pill small" id="clearLocalBtn" type="button">清除本機資料</button></div>
+    <p class="sec-desc">把你手上有的卡加進來，系統自動編 A、B、C、D 代號。回饋率填 %（例如 5 代表 5%）。<b>卡名與商店名只存在你這台裝置的瀏覽器（localStorage），不會上傳、也不會推到 GitHub。</b></p>
     <div class="grid" id="cardGrid"></div>
 
     <form class="add" id="cardForm">
-      <div class="wide"><label>卡片名稱 *</label><input id="fName" placeholder="例：玉山 U Bear 卡" required></div>
-      <div><label>銀行</label><input id="fBank" placeholder="例：玉山銀行"></div>
+      <div class="wide"><label>卡片名稱 *</label><input id="fName" placeholder="例：某某銀行 XX 卡" required></div>
+      <div><label>銀行</label><input id="fBank" placeholder="例：某某銀行"></div>
       <div><label>一般回饋 %</label><input id="fBase" type="number" step="0.1" min="0" placeholder="1"></div>
       <div><label>網購回饋 %</label><input id="fOnline" type="number" step="0.1" min="0" placeholder="3"></div>
       <div><label>海外／跨境 %</label><input id="fOverseas" type="number" step="0.1" min="0" placeholder="2"></div>
@@ -201,8 +203,23 @@
     <div id="result"></div>
   </section>
 
+  <!-- 用自己的 Muse 更新（只存本機） -->
+  <section class="panel" id="updateSection">
+    <div class="sec-head"><div class="badge">新</div><h2>用你的 Muse 更新資料</h2></div>
+    <p class="sec-desc">卡名與商店名<b>不推 GitHub</b>，只存在這台裝置。更新流程：
+      ① 按右上角「🔄 更新優惠」複製指令 → ② 貼給你的 Muse，它會查最新回饋並回一段 JSON →
+      ③ 把那段 JSON 貼回下面，按「套用更新資料」，就存在本機了。</p>
+    <label>貼上 Muse 回覆的 JSON</label>
+    <textarea id="pasteBox" rows="5" style="width:100%;font:inherit;font-size:14px;padding:10px 12px;border:var(--border);border-radius:12px;background:#fff;color:var(--ink);"
+      placeholder='{"cards":[...],"platforms":[...]}'></textarea>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="pill primary" id="applyPasteBtn" type="button">套用更新資料（存本機）</button>
+      <span class="hint">套用後會取代目前的卡片與平台清單，建議先「匯出備份」。</span>
+    </div>
+  </section>
+
   <footer>
-    回饋率依你輸入的資料計算，未含回饋上限、登錄活動與排除通路，刷卡前請以銀行最新公告為準。<br>
+    回饋率依你輸入的資料計算，未含回饋上限、登錄活動與排除通路，刷卡前請以銀行最新公告為準。<br>你的卡名與商店名只存在本機瀏覽器（localStorage），GitHub 上只有這個空白工具本身，沒有你的資料。<br>
     <span id="verInfo"></span>
   </footer>
 </div>
@@ -210,8 +227,9 @@
 
 <script>
 "use strict";
-const VERSION = "1.0.0";
-const LS_KEY = "creditCardPicker.v1";
+const VERSION = "1.2.0";
+const LS_KEY = "creditCardPicker.v2";
+const LS_KEY_V1 = "creditCardPicker.v1";
 const CAT_LABEL = {online:"網購", overseas:"海外／跨境", convenience:"超商",
   daily:"日常實體", dining:"餐飲外送", transport:"交通加油", subscription:"訂閱串流"};
 
@@ -242,17 +260,18 @@ const MERCHANTS = {
   "中油":{name:"中油加油站",cat:"transport"}
 };
 
+const EXAMPLE_CARDS = [
+  {id:"c1",name:"範例・網購神卡",bank:"範例銀行（請改成你的卡）",base:1,online:5,overseas:2,convenience:2,
+   bonus:{"momo":6,"pchome":5},note:"範例資料，點「編輯」換成你真正的卡"},
+  {id:"c2",name:"範例・海外神卡",bank:"範例銀行",base:1.2,online:2,overseas:5,convenience:1,
+   bonus:{"amazon":6,"淘寶":5},note:"範例資料"},
+  {id:"c3",name:"範例・超商日常卡",bank:"範例銀行",base:2,online:2,overseas:1.5,convenience:8,
+   bonus:{"7-eleven":8},note:"範例資料"},
+  {id:"c4",name:"範例・無腦刷卡",bank:"範例銀行",base:3,online:3,overseas:3,convenience:3,
+   bonus:{},note:"範例資料，什麼都 3%"}
+];
 const seed = {
-  cards:[
-    {id:"c1",name:"範例・網購神卡",bank:"範例銀行（請改成你的卡）",base:1,online:5,overseas:2,convenience:2,
-     bonus:{"momo":6,"pchome":5},note:"範例資料，點「編輯」換成你真正的卡"},
-    {id:"c2",name:"範例・海外神卡",bank:"範例銀行",base:1.2,online:2,overseas:5,convenience:1,
-     bonus:{"amazon":6,"淘寶":5},note:"範例資料"},
-    {id:"c3",name:"範例・超商日常卡",bank:"範例銀行",base:2,online:2,overseas:1.5,convenience:8,
-     bonus:{"7-eleven":8},note:"範例資料"},
-    {id:"c4",name:"範例・無腦刷卡",bank:"範例銀行",base:3,online:3,overseas:3,convenience:3,
-     bonus:{},note:"範例資料，什麼都 3%"}
-  ],
+  cards:[],
   platforms:[
     {id:"p1",name:"淘寶",cat:"overseas"},
     {id:"p2",name:"Amazon",cat:"overseas"},
@@ -268,6 +287,15 @@ function load(){
   try{
     const raw = localStorage.getItem(LS_KEY);
     if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.cards)) return s; }
+    const old = localStorage.getItem(LS_KEY_V1);
+    if(old){
+      const s = JSON.parse(old);
+      if(s && Array.isArray(s.cards)){
+        s.cards = s.cards.filter(c=>!String(c.name||"").startsWith("範例"));
+        delete s.seedVersion;
+        return s;
+      }
+    }
   }catch(e){}
   return JSON.parse(JSON.stringify(seed));
 }
@@ -305,7 +333,7 @@ function renderCards(){
   const grid = document.getElementById("cardGrid");
   document.getElementById("cardCount").textContent = "共 "+state.cards.length+" 張";
   if(!state.cards.length){
-    grid.innerHTML = '<div class="empty">還沒有信用卡，用下面的表單新增第一張吧。</div>'; return;
+    grid.innerHTML = '<div class="empty">還沒有信用卡，用下面的表單新增你手上的卡（只存本機），或先按「載入範例卡」看效果。</div>'; return;
   }
   grid.innerHTML = state.cards.map((c,i)=>{
     const bonusTags = Object.entries(c.bonus||{})
@@ -468,13 +496,18 @@ $("updateBtn").addEventListener("click", async ()=>{
     +(c.note? " 備註："+c.note:"")).join("\n");
   const platLines = state.platforms.map(p=>"- "+p.name+"（"+CAT_LABEL[p.cat]+"）").join("\n");
   const prompt =
-"請幫我更新「刷哪張？信用卡優惠小幫手」網頁的優惠資料。\n\n"
-+"我手上的信用卡：\n"+cardLines+"\n\n我常購的平台：\n"+platLines+"\n\n"
-+"請查證每張卡目前最新的回饋率（一般／網購／海外跨境／超商／指定平台加碼，含上限與登錄條件），"
-+"有變動就更新 GitHub repo credit-card-picker 的網頁並重新部署，"
-+"完成後告訴我每個平台現在刷哪張最划算、和之前有什麼不同。查不到的請標「尚未確認」，不要用猜的。";
+"請幫我更新「刷哪張？信用卡優惠小幫手」的優惠資料。重要：我的卡名與商店名只存本機，"
++"不要推到 GitHub、不要改任何 repo，只回覆一段 JSON 給我貼回網頁。\n\n"
++"我手上的信用卡：\n"+(cardLines||"（還沒新增，請我先列卡名）")+"\n\n我常購的平台：\n"+platLines+"\n\n"
++"請查證每張卡目前最新的回饋率（一般／網購／海外跨境／超商／指定平台加碼，含上限與登錄條件寫進 note），"
++"查不到的在 note 標「尚未確認」，不要用猜的。\n"
++"最後只回覆一個 JSON 物件（可包在 code block 裡），格式如下，數字是回饋 %：\n"
++'{"cards":[{"name":"卡名","bank":"銀行","base":1,"online":3,"overseas":2,"convenience":2,'
++'"bonus":{"momo":6},"note":"上限/登錄條件"}],'
++'"platforms":[{"name":"淘寶","cat":"overseas"}]}\n'
++"cat 只能是 online/overseas/convenience/daily/dining/transport/subscription 其中之一。";
   try{ await navigator.clipboard.writeText(prompt); }catch(e){}
-  toast("更新指令已複製，正在打開 Muse，貼上送出即可");
+  toast("更新指令已複製，貼給你的 Muse，再把回覆的 JSON 貼回下方套用");
   setTimeout(()=>window.open("https://muse.ai","_blank"), 600);
 });
 
@@ -497,15 +530,53 @@ $("importFile").addEventListener("change", e=>{
   e.target.value="";
 });
 
+/* ---------- local-only helpers ---------- */
+$("loadExampleBtn").addEventListener("click", ()=>{
+  if(state.cards.length && !confirm("載入範例卡會加在你現有卡片後面，確定嗎？")) return;
+  EXAMPLE_CARDS.forEach(c=>state.cards.push({...JSON.parse(JSON.stringify(c)), id:"c"+Date.now()+Math.random()}));
+  save(); renderAll(); toast("範例卡已載入（只存本機）");
+});
+$("clearLocalBtn").addEventListener("click", ()=>{
+  if(!confirm("清除這台裝置上存的卡片與平台資料？此動作無法復原。")) return;
+  localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_V1);
+  state = JSON.parse(JSON.stringify(seed)); save(); renderAll();
+  $("result").innerHTML=""; toast("本機資料已清除");
+});
+$("applyPasteBtn").addEventListener("click", ()=>{
+  let text = $("pasteBox").value.trim();
+  if(!text){ toast("先貼上 Muse 回覆的 JSON"); return; }
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(fence) text = fence[1].trim();
+  try{
+    const s = JSON.parse(text);
+    if(!s || !Array.isArray(s.cards)) throw new Error("bad format");
+    state = {
+      cards: s.cards.map((c,i)=>({
+        id:"c"+Date.now()+"_"+i, name:String(c.name||"未命名卡"), bank:String(c.bank||""),
+        base:+c.base||0, online:+c.online||0, overseas:+c.overseas||0,
+        convenience:+c.convenience||0, bonus:(c.bonus&&typeof c.bonus==="object")?c.bonus:{},
+        note:String(c.note||"")
+      })),
+      platforms: Array.isArray(s.platforms) && s.platforms.length
+        ? s.platforms.map((p,i)=>({id:"p"+Date.now()+"_"+i, name:String(p.name||""),
+            cat:CAT_LABEL[p.cat]?p.cat:"online"})).filter(p=>p.name)
+        : state.platforms
+    };
+    save(); renderAll(); $("pasteBox").value="";
+    toast("更新完成，已存在本機（未上傳 GitHub）");
+    if(state.cards.length) ask();
+  }catch(e){ toast("JSON 讀不懂，請確認貼的是 Muse 回覆的完整 JSON"); }
+});
+
 /* ---------- toast / init ---------- */
 let toastTimer;
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
 }
-$("verInfo").textContent = "版本 "+VERSION+"・資料存在本機瀏覽器（localStorage），換裝置請用匯出／匯入。";
+$("verInfo").textContent = "版本 "+VERSION+"・卡名與商店名只存本機瀏覽器（localStorage），換裝置請用匯出／匯入。";
 renderAll();
-$("qName").value = "pchome"; ask();
+$("qName").value = "pchome"; if(state.cards.length) ask();
 </script>
 </body>
 </html>
